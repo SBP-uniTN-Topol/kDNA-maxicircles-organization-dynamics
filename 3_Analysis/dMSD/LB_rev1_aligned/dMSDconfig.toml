@@ -1,0 +1,15 @@
+# This is the configuration file for our simulation parameters
+
+input_file      = "data_Aligned/LB_rev1.aligned.lammpstrj"
+d2_input_file  = "dMSD/LB_rev1_aligned/LB_rev1.aligned.dMSD_d2.dat"
+VAR_output_file  = "dMSD/LB_rev1_aligned/LB_rev1.aligned.dMSD_VAR.dat"
+d2_VAR_output_file  = "dMSD/LB_rev1_aligned/LB_rev1.aligned.d2_VAR.dat"
+d_folder_str = "dMSD/LB_rev1_aligned/beads"
+
+# Equilibration time
+T_EQ = 100000000
+BEADS_SKIP=50
+
+# List of molecule to consider for the analysis
+mol_ids = [605, 606, 607]
+

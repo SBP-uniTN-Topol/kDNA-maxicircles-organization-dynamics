@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+title: "Code for Organisation and dynamics of individual DNA segments in topologically complex genomes"
+message: "If you use this software, please cite the associated paper and/or this software release."
+authors:
+  - family-names: "Grillo"
+    given-names: "Guglielmo"
+    affiliation: "Physics Department, University of Trento, via Sommarive, 14 I-38123 Trento, Italy; INFN-TIFPA, Trento Institute for Fundamental Physics and Applications, I-38123 Trento, Italy"
+    orcid: "https://orcid.org/0009-0005-4410-9213"
+  - family-names: "Tubiana"
+    given-names: "Luca"
+    affiliation: "Physics Department, University of Trento, via Sommarive, 14 I-38123 Trento, Italy; INFN-TIFPA, Trento Institute for Fundamental Physics and Applications, I-38123 Trento, Italy"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: "Ramakrishnan"
+      given-names: "Saminathan"
+    - family-names: "Patnaik"
+      given-names: "Auro Varat"
+    - family-names: "Grillo"
+      given-names: "Guglielmo"
+    - family-names: "Tubiana"
+      given-names: "Luca"
+    - family-names: "Michieletto"
+      given-names: "Davide"
+  title: "Organisation and dynamics of individual DNA segments in topologically complex genomes"
+  journal: "Nucleic Acids Research"
+  year: 2025
+  doi: "XXXXX"
+  url: "XXXXX"

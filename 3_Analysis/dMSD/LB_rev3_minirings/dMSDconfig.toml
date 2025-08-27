@@ -1,0 +1,17 @@
+# This is the configuration file for our simulation parameters
+
+input_file      = "LB_rev3/LB_rev3_n0607_rg1.00_rgK00.00.dat.lammpstrj"
+d2_input_file  = "dMSD/LB_rev3_minirings/LB_rev3.minirings.dMSD_d2.dat"
+VAR_output_file  = "dMSD/LB_rev3_minirings/LB_rev3.minirings.dMSD_VAR.dat"
+d2_VAR_output_file  = "dMSD/LB_rev3_minirings/LB_rev3.minirings.d2_VAR.dat"
+d_folder_str = "dMSD/LB_rev3_minirings/beads"
+single_dMSD_folder_str = "dMSD/LB_rev3_minirings/dMSD"
+
+# Equilibration time
+T_EQ = 100000000
+BEADS_SKIP=50
+
+# List of molecule to consider for the analysis
+mol_ids605 = [43, 44, 45, 49, 50, 106, 107, 108, 141, 173, 174, 175, 280, 282, 316, 351, 353, 389, 390]
+mol_ids606 = [352, 353, 387, 389, 390, 423, 454, 456, 457, 486, 488, 513, 514, 516, 540, 541, 542, 543, 545, 559, 562, 565]
+mol_ids607 = [41, 66, 89, 90, 92, 119, 149, 251, 252, 253, 288, 323, 359, 361, 430, 463, 464, 497, 526, 555, 558]

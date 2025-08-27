@@ -1,0 +1,19 @@
+# This is the configuration file for our simulation parameters
+
+input_file      = "LB_rev2_n0607_rg1.00_rgK00.00/LB_rev2_n0607_rg1.00_rgK00.00.dat.lammpstrj"
+g1_output_file  = "MSD/LB_rev2/LB_rev2.g1.dat"
+g2_output_file  = "MSD/LB_rev2/LB_rev2.g2.dat"
+g3_output_file  = "MSD/LB_rev2/LB_rev2.g3.dat"
+com_output_file = "MSD/LB_rev2/LB_rev2.com.dat"
+
+# Equilibration time
+T_EQ = 100000000
+
+# List of molecule to consider for the analysis
+mol_ids = [605, 606, 607]
+
+# List of atoms to consider for the analysis
+atom_ids = []
+
+# Type of particles to consider for the analysis
+types = []

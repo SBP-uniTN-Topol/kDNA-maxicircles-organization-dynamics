@@ -1,0 +1,19 @@
+# This is the configuration file for our simulation parameters
+
+input_file      = "LB_rev2_n0607_rg1.00_rgK00.00/LB_rev2_n0607_rg1.00_rgK00.00.dat.lammpstrj"
+g1_output_file  = "MSD/LB_rev2_minirings/LB_rev2.minirings.g1.dat"
+g2_output_file  = "MSD/LB_rev2_minirings/LB_rev2.minirings.g2.dat"
+g3_output_file  = "MSD/LB_rev2_minirings/LB_rev2.minirings.g3.dat"
+com_output_file = "MSD/LB_rev2_minirings/LB_rev2.minirings.com.dat"
+
+# Equilibration time
+T_EQ = 100000000
+
+# List of molecule to consider for the analysis
+mol_ids = [7,   8,   9,  11,  16,  17,  18,  23,  24,  27,  30,  32,  40, 42,  54,  58,  59,  61,  62,  63,  64,  80,  81,  86,  88,  89, 109, 111, 113, 142, 172, 173, 174, 175, 176, 178, 181, 183, 209, 216, 217, 219, 246, 247, 252, 254, 282, 288, 289, 359, 362, 389, 395, 397, 422, 429, 430, 431, 457, 461, 463, 486, 496, 497, 525, 528, 531, 532, 545, 553, 559, 562, 564, 565, 566, 577, 579, 581, 583, 585]
+
+# List of atoms to consider for the analysis
+atom_ids = []
+
+# Type of particles to consider for the analysis
+types = []

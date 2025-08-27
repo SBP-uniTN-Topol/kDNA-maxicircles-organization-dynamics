@@ -1,0 +1,39 @@
+#!/bin/bash
+#PBS -l select=1:ncpus=48:ompthreads=1:mpiprocs=48
+##PBS -l host=hpc-g04-node01  # to select a specific machine
+#PBS -l walltime=120:30:00
+#PBS -q topol_cpuQ
+#PBS -N LB_rev3_n0607_rg1.00_rgK00.00
+#PBS -o LB_rev3_n0607_rg1.00_rgK00.00.stdout
+#PBS -e LB_rev3_n0607_rg1.00_rgK00.00.stderr
+#PBS -M guglielmo.grillo@unitn.it
+#PBS -m abe
+# a-b-e means send email if the job is Aborted, Begins, Ends.
+module load openmpi-3.0.0
+module load Intel_parallel_studio_xe2018u2
+
+set -e 
+LMP=$HOME/softwares/ltammps20/builds/build-hpc2-icc-mpi/lmp_hpc2-icc-mpi
+cd ${PBS_O_WORKDIR}/
+
+
+TIME="119:30:00"
+CORES=48
+
+DATA_FILE="LB_rev3_n0607_rg1.00_rgK00.00.dat"
+
+SEED=$(od -vAn -N3 -tu4 < /dev/urandom | awk '{print $1}')
+echo "Running with seed: ${SEED}"
+echo "Working in ${PWD}"
+
+# Test the script before running
+mpirun -np ${CORES} $LMP -in production.lmp \
+                  -v time ${TIME} \
+                  -v out_dir "." \
+                  -v datafile ${DATA_FILE} \
+                  -v restart ${RESTART} \
+                  -v seed ${SEED} \
+                  -log ./logs/log.lammps 2>&1 | tee ./logs/production.log.tee
+
+
+echo "Output saved in ${PWD}"

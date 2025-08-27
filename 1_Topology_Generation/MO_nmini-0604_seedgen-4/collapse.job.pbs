@@ -1,0 +1,25 @@
+#!/bin/bash
+#PBS -l select=1:ncpus=24:ompthreads=1:mpiprocs=24
+##PBS -l host=hpc-g04-node01  # to select a specific machine
+#PBS -l walltime=120:00:00
+#PBS -q topol_cpuQ
+#PBS -N nmini-0604_seedgen-4
+#PBS -o nmini-0604_seedgen-4.stdout
+#PBS -e nmini-0604_seedgen-4.stderr
+#PBS -M guglielmo.grillo@unitn.it
+#PBS -m abe
+# a-b-e means send email if the job is Aborted, Begins, Ends.
+
+
+set -e 
+LMP=$HOME/softwares/ltammps20/builds/build-hpc2-icc-mpi/lmp_hpc2-icc-mpi
+
+
+CORES=64
+SEED=$(od -vAn -N3 -tu4 < /dev/urandom | awk '{print $1}')
+
+
+mpirun -np ${CORES} lmp -in input.lmp \
+                  -v datafile nmini-0604_seedgen-4.dat \
+                  -v seed ${SEED} \
+                  -log logs/log.lammps 2>&1 | tee logs/log.tee

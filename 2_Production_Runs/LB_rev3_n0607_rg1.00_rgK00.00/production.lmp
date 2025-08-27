@@ -1,0 +1,144 @@
+############################################################
+# STEP 0: VARIABLE DEFINITION (overridden by -var)         #
+############################################################
+variable seed index 106067
+variable taudamp index 10
+
+variable dt_simulation equal 0.01       # timestep (must be lower than 0.0124 due to FENE)
+variable dt_minimization equal 0.0005
+
+variable time index "23:30:00"
+variable restart index 0
+variable name index "LB_rev3_n0607_rg1.00_rgK00.00"
+
+variable dumptime index 100000
+
+variable restime  index 1000000 # restart every 10x dumptime
+variable tdtime   index 10000
+variable runtime  index 2100000001                                                                                      
+
+variable datafile index "${name}.dat"
+
+
+# -- RUN INFORMATION DISPLAY --
+print "+----------------------------------------------------------+"
+print "| kDNA COLLAPSE - PRODUCTION                               |"
+print "+----------------------------------------------------------+"
+print "[INFO] Seed: ${seed}"
+print "[INFO] Stopping after walltime: ${time}"
+print "[INFO] Restart from a file? ${restart}"
+
+
+
+############################################################
+# STEP 1: MODEL DEFINITION AND CONFIGURATION IMPORT        #
+############################################################
+atom_style molecular #no charge!                                                                                        
+units lj
+pair_style lj/cut 1.12246152962189
+
+#-- Bonds: FENE + WCA
+# E = - 0.5 K R0^2 ln[1- (r/R0)^2] + 4 epsilon [(sigma/r)^12-(sigma/r)^6] + epsilon
+# For style fene, specify:
+#   * bond type
+#   * K (energy/distance^2);            default: 30.0
+#   * R0 (distance);                    default: 1.5
+#   * epsilon (energy)  (LJ component)  default: 1.0
+#   * sigma (distance)  (LJ component)  default: 1.0
+bond_style    fene
+special_bonds fene                                                                                                      
+                                                                                                                        
+#-- Bending: COSINE
+# E = K * (1 + cos(theta))
+# For style cosine, specify:
+#   * K (energy);                       default: 75.0
+angle_style cosine
+
+
+# -- BOX BOUNDARIES --
+boundary     p p p # In production the system is periodic in all diretions
+
+# -- READ INITIAL STATE --
+if "${restart} > 0" then &
+    "print '[INFO] Restarting a previous simulation from latest.restart'" &
+    "read_restart latest.restart" &
+else &
+    "print '[INFO] Starting a simulation from ${datafile}'" &
+    "read_data ${datafile}"
+
+
+# -- GROUPS --
+group minirings type 1 # aka `mr` (lower case because they are minirings)
+group maxirings type 2 # aka `MR` (upper case because they are MAXIrings)
+group MR_1 molecule 605
+group MR_2 molecule 606
+group MR_3 molecule 607
+
+
+# -- INTRA-BEADS INTERACTIONS --
+# read_restart should handle the parameters automatically
+pair_coeff 1 1 1.0 1.0       # lj between MR beads
+pair_coeff 2 2 1.0 1.0       # lj between mr beads
+
+
+
+############################################################
+# STEP 2: INTEGRATOR CONFIGURATIONS AND OPTIMIZATIONS      #
+############################################################
+# -- ENSEMBLE (Langevin) --
+fix nve_ensamble_integrator all nve
+#                               integrator Tstart   Tstop   1/friction  RNG_seed
+fix langevin_integrator     all langevin   1.0      1.0     ${taudamp}  ${seed}
+
+# -- NEIGHBOUR LIST DETAILS --
+neighbor 3.0 nsq
+
+# -- BALANCING --
+comm_style  tiled
+comm_modify cutoff 10
+balance     1.1 rcb
+fix         1 all balance ${dumptime} 1.1 rcb
+
+
+
+############################################################
+# STEP 3: OUTPUT CONFIGURATIONS                            #
+############################################################
+# -- THERMODYNAMIC INFORMATION (temperature, energy, pressure on stdout) --
+thermo ${tdtime}
+thermo_style   custom   step temp epair emol
+print "[INFO] Print thermo every: ${tdtime}"
+
+# -- RESTART --
+restart ${restime} restarts/${name}.dat.restart.*
+print "[INFO] Dump restart every: ${restime} in file restarts/${name}.dat.restart.*"
+
+# -- CUSTOM DUMP --
+print "[INFO] Dump all positions every: ${dumptime} in file ${name}.dat.lammpstrj"
+dump        1 all custom ${dumptime} ${name}.dat.lammpstrj id mol type xu yu zu
+dump_modify 1 append yes sort id format line "%10d %6d %3d %12.6lf %12.6lf %12.6lf"
+
+
+
+############################################################
+# STEP 4: PRELIMINARY PRODUCTION SIMULATION                #
+############################################################
+# -- Set LJ/CUT for all --
+print "[INFO] Setting LJ shifted"
+pair_style lj/cut 1.12246152962189
+pair_coeff * * 1.0 1.0
+pair_modify shift yes
+
+
+# -- PRODUCTION RUN --
+print "[INFO] Running LJ shifted (final system)"
+timestep ${dt_simulation}
+
+
+# Check every 1000 timesteps wheter we have to pause the simulation
+timer timeout ${time} every 1000
+run ${runtime}
+
+print "[INFO] Total runtime for this run: ${runtime}"
+write_restart latest.restart
+write_data latest.restart.dat

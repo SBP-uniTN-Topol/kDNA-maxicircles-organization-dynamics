@@ -1,0 +1,238 @@
+############################################################
+# STEP 0: VARIABLE DEFINITION (overridden by -var)         #
+############################################################
+variable seed index 106067
+variable taudamp index 10
+
+variable dt_simulation equal 0.01                                                                               
+variable dt_minimization equal 0.0005
+
+variable datafile index "LB_rev1_n0607_rg1.00_rgK00.00.dat"
+
+
+variable name index "LB_rev1_n0607_rg1.00_rgK00.00"
+variable dumptime index 100000
+variable restime  index 1000000
+variable tdtime   index 10000
+variable runtime  index 1000000000
+variable name     index "traj"
+
+
+# -- RUN INFORMATION DISPLAY --
+print "+----------------------------------------------------------+"
+print "| kDNA COLLAPSE - Miniring and Linked Maxiring             |"
+print "+----------------------------------------------------------+"
+print "[INFO] Seed: ${seed}"
+
+
+
+############################################################
+# STEP 1: MODEL DEFINITION AND CONFIGURATION IMPORT        #
+############################################################
+atom_style molecular #no charge!                                                                                
+units lj
+pair_style hybrid lj/cut 1.12246152962189 soft 1.0                                                              
+
+
+
+#-- Bonds: FENE + WCA
+# E = - 0.5 K R0^2 ln[1- (r/R0)^2] + 4 epsilon [(sigma/r)^12-(sigma/r)^6] + epsilon
+# For style fene, specify:
+#   * bond type
+#   * K (energy/distance^2);            default: 30.0
+#   * R0 (distance);                    default: 1.5
+#   * epsilon (energy)  (LJ component)  default: 1.0
+#   * sigma (distance)  (LJ component)  default: 1.0
+bond_style    fene
+special_bonds fene                                                                                              
+                                                                                                                
+#-- Bending: COSINE
+# E = K * (1 + cos(theta))
+# For style cosine, specify:
+#   * K (energy);                       default: 75.0
+angle_style cosine
+
+
+# -- BOX BOUNDARIES --
+boundary     f f f # Introducig non periodic potentials requires the system to be closed in all directions
+
+
+print '[INFO] Starting a simulation from ${datafile}'
+read_data ${datafile}
+
+
+# -- GROUPS --
+group minirings type 1 # aka `mr` (lower case because they are minirings)
+group maxirings type 2 # aka `MR` (upper case because they are MAXIrings)
+group MR_1 molecule 605
+group MR_2 molecule 606
+group MR_3 molecule 607
+
+
+# -- INTRA-BEADS INTERACTIONS --
+pair_coeff 1 1 lj/cut 1.0 1.0       # lj between mr beads
+pair_coeff 2 2 lj/cut 1.0 1.0       # lj between MR beads
+pair_coeff 1 2 soft 0.0             # notice that this implies that the maxirings can pass through the minirings
+
+
+
+############################################################
+# STEP 2: INTEGRATOR CONFIGURATIONS AND OPTIMIZATIONS      #
+############################################################
+# -- ENSEMBLE (Langevin) --
+fix nve_ensamble_integrator all nve
+#                               integrator Tstart   Tstop   1/friction  RNG_seed
+fix langevin_integrator     all langevin   1.0      1.0     ${taudamp}  ${seed}
+fix CoMframe all recenter 0.0 0.0 0.0
+
+# -- NEIGHBOUR LIST DETAILS --
+neighbor 3.0 nsq
+
+# -- BALANCING --
+comm_style  tiled
+comm_modify cutoff 10
+balance     1.1 rcb
+fix         1 all balance ${dumptime} 1.1 rcb
+
+
+
+############################################################
+# STEP 3: MINIMIZATION to remove clashes                   #
+############################################################
+#minimize 1.0e-4 1.0e-6 1000 100000
+#timestep ${dt_minimization}
+#run 1000000
+
+
+
+
+############################################################
+# STEP 4: OUTPUT CONFIGURATIONS                            #
+############################################################
+# -- THERMODYNAMIC INFORMATION (temperature, energy, pressure on stdout) --
+thermo ${tdtime}
+thermo_style   custom   step temp epair emol
+print "[INFO] Print thermo every: ${tdtime}"
+
+# -- RESTART --
+restart ${restime} restarts/${name}.dat.restart.*
+print "[INFO] Dump restart every: ${restime} in file restarts/${name}.dat.restart.*"
+
+# -- CUSTOM DUMP --
+print "[INFO] Dump positions every: ${dumptime} in file ${name}.dat.lammpstrj"
+dump        1 all custom ${dumptime} ${name}.dat.lammpstrj id mol type xu yu zu
+dump_modify 1 append yes sort id format line "%10d %6d %3d %12.6lf %12.6lf %12.6lf"
+
+
+
+############################################################
+# STEP 5: SIMULATION FOR INITIAL CONDITIONS                #
+############################################################
+# -- THE WALLS ARE CLOSING IN --                                                                                            
+# Two walls are placed on z=\pm 30 and slowly moved to z=\pm 11. This is done to enforce a
+# ~2D configuration similar to the one found in experiments. It is also the reason why the
+# box is not periodic in the z direction.
+variable rampdown equal ramp(-30,-11)
+variable rampup   equal ramp(30,11)                                                                                         
+fix bot_wall all wall/lj126 zlo v_rampdown 1.0 1.0 1.0                                                                      
+fix top_wall all wall/lj126 zhi v_rampup   1.0 1.0 1.0
+
+# But also the walls are opening up on an other direction for the maxirings
+variable ramp_r equal ramp(1,140)
+variable r atom sqrt(x^2+y^2)
+variable fx atom exp(v_ramp_r-v_r)*x/v_r
+variable fy atom exp(v_ramp_r-v_r)*y/v_r
+fix inner_wall maxirings addforce v_fx v_fy 0
+
+thermo_style   custom   step temp epair emol     v_ramp_r    
+timestep ${dt_simulation}
+run 1000000     
+
+# -- FIX WALLS AFTER COLLAPSE --
+fix bot_wall all wall/lj126 zlo -11 1.0 1.0 1.0
+fix top_wall all wall/lj126 zhi  11 1.0 1.0 1.0
+
+unfix inner_wall
+variable ramp_r equal 90
+variable fx atom exp(v_ramp_r-v_r)*x/v_r
+variable fy atom exp(v_ramp_r-v_r)*y/v_r
+fix inner_wall maxirings addforce v_fx v_fy 0
+
+
+# -- CONDENSING MAXI- ANDMINI RINGS -- 
+# Restrict  MAXIrings (MR) and minirings (mr) gyradis with harmonic potential (hp).
+# Experiements show that the system is in an high density state.
+unfix nve_ensamble_integrator
+unfix langevin_integrator
+
+# We introduce an harmonic constraint on the gyradius to have a packed system
+fix hp_miniring_compressive minirings spring/rg 20.0 70.0
+fix hp_maxiring_compressive maxirings spring/rg 20. 90.
+
+fix nve_ensamble_integrator  maxirings nve
+fix langevin_integrator      maxirings langevin 1.0 1.0 ${taudamp} ${seed}
+run 500000
+
+
+
+# -- MAXIRING EXCLUDED VOLUME --
+# -- We want now to introduce steric hindrance between MAXIrings and miniring --
+# This is done slowly to let the system adapt to the new interaction.
+print "[INFO] Introducing steric hindrance between maxirings and minirings with frozen minirings."
+variable MR_mr_soft_a equal ramp(0,100)
+fix MR_mr_soft_interaction maxirings adapt 1 pair soft a 1 2 v_MR_mr_soft_a
+run 500000
+
+
+
+
+
+## -- UNFIXING STUFF --
+unfix hp_miniring_compressive
+unfix hp_maxiring_compressive
+
+unfix MR_mr_soft_interaction
+
+unfix nve_ensamble_integrator
+unfix langevin_integrator
+
+unfix inner_wall
+
+
+
+# -- Write restart for future simulations --
+print "[INFO] Writing restart files"
+print "   collapsed_kdna_soft.restart"
+print "   collapsed_kdna_soft.restart.dat"
+write_restart collapsed_kdna_soft.restart
+write_data collapsed_kdna_soft.restart.dat
+
+
+
+############################################################
+# STEP 6: PRELIMINARY EQUILIBRATION SIMULATION             #
+############################################################
+fix nve_ensamble_integrator all nve
+fix langevin_integrator all langevin 1.0 1.0 ${taudamp} ${seed}
+
+# -- Set LJ/CUT for all
+print "[INFO] Setting and minimizing LJ shifted"
+pair_style lj/cut 1.12246152962189
+pair_coeff * * 1.0 1.0
+pair_modify shift yes
+
+# -- Final minimization before running
+minimize 1.0e-4 1.0e-6 1000 100000
+timestep ${dt_minimization}
+run 1000000
+
+
+# -- PRODUCTION RUN
+print "[INFO] Running LJ shifted (final system)"
+timestep ${dt_simulation}
+run 1000000
+
+
+write_restart latest.restart
+write_data latest.restart.dat
+print "[INFO] Total runtime: ${runtime}"
